@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 class Actividad {
   final int? id;
   final int? parcelaId;
@@ -70,12 +72,18 @@ class Actividad {
 
   IconData get icono {
     switch (tipo) {
-      case 'Riego': return 0xe3aa; // water_drop
-      case 'Fumigación': return 0xf0568; // pest_control
-      case 'Fertilización': return 0xe3b6; // science
-      case 'Siembra': return 0xe3ab; // grass
-      case 'Cosecha': return 0xe24c; // agriculture
-      default: return 0xe021; // checklist
+      case 'Riego':
+        return Icons.water_drop;
+      case 'Fumigación':
+        return Icons.pest_control;
+      case 'Fertilización':
+        return Icons.science;
+      case 'Siembra':
+        return Icons.grass;
+      case 'Cosecha':
+        return Icons.agriculture;
+      default:
+        return Icons.checklist;
     }
   }
 }
