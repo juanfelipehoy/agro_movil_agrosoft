@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 import '../constants/app_constants.dart';
 import '../database/database_helper.dart';
@@ -68,14 +69,86 @@ class AuthService {
   AuthService._();
 
   static final _random = Random.secure();
+  static const int _pbkdf2Iterations = 50000;
+  static const int _pbkdf2KeyLength = 32;
+  static const Set<String> _selfRegisterRoles = {'Operador', 'Técnico'};
 
-  static String _newSalt() {
-    final bytes = List<int>.generate(18, (_) => _random.nextInt(256));
-    return base64UrlEncode(bytes);
-  }
+  static List<int> _newSaltBytes() =>
+      List<int>.generate(18, (_) => _random.nextInt(256));
 
   static String _hash(String salt, String password) =>
       sha256.convert(utf8.encode('$salt::$password')).toString();
+
+  static List<int> _pbkdf2(
+    String password,
+    List<int> salt,
+    int iterations,
+    int keyLength,
+  ) {
+    final hmac = Hmac(sha256, utf8.encode(password));
+    final result = <int>[];
+    var block = 1;
+    final blockBytes = ByteData(4);
+    while (result.length < keyLength) {
+      blockBytes.setUint32(0, block, Endian.big);
+      var u = hmac
+          .convert([...salt, ...blockBytes.buffer.asUint8List(0, 4)])
+          .bytes;
+      final t = List<int>.of(u);
+      for (var i = 1; i < iterations; i++) {
+        u = hmac.convert(u).bytes;
+        for (var j = 0; j < t.length; j++) {
+          t[j] ^= u[j];
+        }
+      }
+      result.addAll(t);
+      block++;
+    }
+    return result.sublist(0, keyLength);
+  }
+
+  static String _hashPassword(String password, List<int> saltBytes) {
+    final derived = _pbkdf2(
+      password,
+      saltBytes,
+      _pbkdf2Iterations,
+      _pbkdf2KeyLength,
+    );
+    return 'pbkdf2\$$_pbkdf2Iterations\$'
+        '${base64UrlEncode(saltBytes)}\$${base64UrlEncode(derived)}';
+  }
+
+  static bool _bytesEqual(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    var difference = 0;
+    for (var i = 0; i < a.length; i++) {
+      difference |= a[i] ^ b[i];
+    }
+    return difference == 0;
+  }
+
+  static bool _verifyPassword(
+    String storedHash,
+    String salt,
+    String password,
+  ) {
+    if (storedHash.startsWith('pbkdf2\$')) {
+      final parts = storedHash.split('\$');
+      if (parts.length != 4) return false;
+      final iterations = int.tryParse(parts[1]);
+      if (iterations == null || iterations <= 0) return false;
+      try {
+        final saltBytes = base64Url.decode(base64Url.normalize(parts[2]));
+        final expected = base64Url.decode(base64Url.normalize(parts[3]));
+        final actual = _pbkdf2(password, saltBytes, iterations, expected.length);
+        return _bytesEqual(actual, expected);
+      } catch (_) {
+        return false;
+      }
+    }
+    final legacy = utf8.encode(_hash(salt, password));
+    return _bytesEqual(legacy, utf8.encode(storedHash));
+  }
 
   static Future<void> ensureSeedUser() async {
     final rows = await DatabaseHelper.instance.rawQuery(
@@ -83,13 +156,14 @@ class AuthService {
     );
     final total = (rows.first['total'] as num?)?.toInt() ?? 0;
     if (total > 0) return;
-    final salt = _newSalt();
+    if (!kDebugMode) return;
+    final saltBytes = _newSaltBytes();
     final now = AppUtils.nowIso();
     await DatabaseHelper.instance.insert('users', {
       'nombre': 'Administrador',
       'email': AppConstants.demoEmail,
-      'password_hash': _hash(salt, AppConstants.demoPassword),
-      'salt': salt,
+      'password_hash': _hashPassword(AppConstants.demoPassword, saltBytes),
+      'salt': base64UrlEncode(saltBytes),
       'rol': 'Administrador',
       'telefono': '',
       'activo': 1,
@@ -123,8 +197,11 @@ class AuthService {
     if ((row['activo'] as num?)?.toInt() == 0) {
       return const AuthResult(error: 'Esta cuenta está desactivada.');
     }
-    final hash = _hash(row['salt'] as String, password);
-    if (hash != row['password_hash']) {
+    if (!_verifyPassword(
+      row['password_hash'] as String,
+      row['salt'] as String,
+      password,
+    )) {
       return const AuthResult(error: 'La contraseña no es correcta.');
     }
     final user = AppUser.fromMap(row);
@@ -168,14 +245,16 @@ class AuthService {
     if (exists.isNotEmpty) {
       return const AuthResult(error: 'Ese correo ya está registrado.');
     }
-    final salt = _newSalt();
+    final effectiveRol =
+        _selfRegisterRoles.contains(rol) ? rol : 'Operador';
+    final saltBytes = _newSaltBytes();
     final now = AppUtils.nowIso();
     final id = await DatabaseHelper.instance.insert('users', {
       'nombre': nombre.trim(),
       'email': normalized,
-      'password_hash': _hash(salt, password),
-      'salt': salt,
-      'rol': rol,
+      'password_hash': _hashPassword(password, saltBytes),
+      'salt': base64UrlEncode(saltBytes),
+      'rol': effectiveRol,
       'telefono': '',
       'activo': 1,
       'created_at': now,
@@ -185,7 +264,7 @@ class AuthService {
       id: id,
       nombre: nombre.trim(),
       email: normalized,
-      rol: rol,
+      rol: effectiveRol,
     );
     final jwt = await JwtService.issue(
       userId: user.id,

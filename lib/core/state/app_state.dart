@@ -6,6 +6,12 @@ import '../database/database_helper.dart';
 import '../services/auth_service.dart';
 
 class AppState extends ChangeNotifier {
+  static AppState? instance;
+
+  AppState() {
+    instance = this;
+  }
+
   AppUser? _user;
   String? _token;
   DateTime? _expiresAt;

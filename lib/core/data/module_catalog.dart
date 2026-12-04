@@ -26,7 +26,6 @@ class SubmoduleSpec {
   final String description;
   final IconData icon;
   final List<FieldSpec> fields;
-  final String? titleKey;
   final bool photoEnabled;
 
   const SubmoduleSpec(
@@ -35,12 +34,11 @@ class SubmoduleSpec {
     this.description,
     this.icon,
     this.fields, {
-    this.titleKey,
     this.photoEnabled = false,
   });
 
   String get resolvedTitleKey =>
-      titleKey ?? (fields.isEmpty ? 'nombre' : fields.first.key);
+      fields.isEmpty ? 'nombre' : fields.first.key;
 }
 
 class ModuleSpec {
@@ -50,7 +48,6 @@ class ModuleSpec {
   final IconData icon;
   final Color color;
   final List<SubmoduleSpec> submodules;
-  final bool custom;
 
   const ModuleSpec(
     this.key,
@@ -58,9 +55,8 @@ class ModuleSpec {
     this.description,
     this.icon,
     this.color,
-    this.submodules, {
-    this.custom = false,
-  });
+    this.submodules,
+  );
 }
 
 class ModuleCatalog {
@@ -685,7 +681,6 @@ class ModuleCatalog {
           photoEnabled: true,
         ),
       ],
-      custom: true,
     ),
   ];
 

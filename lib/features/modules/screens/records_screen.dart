@@ -36,6 +36,11 @@ class _RecordsScreenState extends State<RecordsScreen> {
   SubmoduleSpec get _spec =>
       ModuleCatalog.submodule(widget.moduleKey, widget.submoduleKey)!;
 
+  bool get _readOnly => RecordsRepository.isIotSensorSubmodule(
+        widget.moduleKey,
+        widget.submoduleKey,
+      );
+
   @override
   void initState() {
     super.initState();
@@ -52,16 +57,26 @@ class _RecordsScreenState extends State<RecordsScreen> {
   Future<void> _load() async {
     if (!mounted) return;
     setState(() => _loading = true);
-    final items = await RecordsRepository.list(
-      widget.moduleKey,
-      widget.submoduleKey,
-      query: _searchCtrl.text,
-    );
-    if (!mounted) return;
-    setState(() {
-      _items = items;
-      _loading = false;
-    });
+    try {
+      final items = _readOnly
+          ? await RecordsRepository.listIotSubmodule(
+              widget.submoduleKey,
+              query: _searchCtrl.text,
+            )
+          : await RecordsRepository.list(
+              widget.moduleKey,
+              widget.submoduleKey,
+              query: _searchCtrl.text,
+            );
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
   }
 
   void _onSearch(String _) {
@@ -70,6 +85,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
   }
 
   Future<void> _openForm([RecordItem? item]) async {
+    if (_readOnly) return;
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -130,11 +146,13 @@ class _RecordsScreenState extends State<RecordsScreen> {
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Nuevo'),
-      ),
+      floatingActionButton: _readOnly
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _openForm(),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Nuevo'),
+            ),
       body: AppBackground(
         child: SafeArea(
           top: false,
@@ -172,8 +190,13 @@ class _RecordsScreenState extends State<RecordsScreen> {
                             message: _searchCtrl.text.isEmpty
                                 ? spec.description
                                 : 'Prueba con otra palabra de búsqueda.',
-                            actionLabel: _searchCtrl.text.isEmpty ? 'Crear registro' : null,
-                            onAction: _searchCtrl.text.isEmpty ? () => _openForm() : null,
+                            actionLabel:
+                                _searchCtrl.text.isEmpty && !_readOnly
+                                    ? 'Crear registro'
+                                    : null,
+                            onAction: _searchCtrl.text.isEmpty && !_readOnly
+                                ? () => _openForm()
+                                : null,
                           )
                         : RefreshIndicator(
                             onRefresh: _load,
@@ -187,6 +210,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                                   child: _RecordCard(
                                     item: item,
                                     spec: spec,
+                                    readOnly: _readOnly,
                                     onTap: () => _openForm(item),
                                     onDelete: () => _delete(item),
                                   ),
@@ -206,12 +230,14 @@ class _RecordsScreenState extends State<RecordsScreen> {
 class _RecordCard extends StatelessWidget {
   final RecordItem item;
   final SubmoduleSpec spec;
+  final bool readOnly;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
   const _RecordCard({
     required this.item,
     required this.spec,
+    this.readOnly = false,
     required this.onTap,
     required this.onDelete,
   });
@@ -220,7 +246,8 @@ class _RecordCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppTheme.isDark(context);
     final accent = dark ? AppTheme.mint : AppTheme.primary;
-    final photoExists = item.photo != null && File(item.photo!).existsSync();
+    final photo = item.photo;
+    final hasPhoto = photo != null && photo.isNotEmpty;
 
     final chips = <Widget>[];
     for (final field in spec.fields) {
@@ -251,19 +278,15 @@ class _RecordCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: photoExists
+            child: hasPhoto
                 ? Image.file(
-                    File(item.photo!),
+                    File(photo),
                     width: 58,
                     height: 58,
                     fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _thumbPlaceholder(accent),
                   )
-                : Container(
-                    width: 58,
-                    height: 58,
-                    color: accent.withValues(alpha: 0.1),
-                    child: Icon(spec.icon, color: accent, size: 26),
-                  ),
+                : _thumbPlaceholder(accent),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -280,18 +303,19 @@ class _RecordCard extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
                       ),
                     ),
-                    PopupMenuButton<String>(
-                      padding: EdgeInsets.zero,
-                      iconSize: 20,
-                      onSelected: (value) {
-                        if (value == 'edit') onTap();
-                        if (value == 'delete') onDelete();
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Editar')),
-                        PopupMenuItem(value: 'delete', child: Text('Eliminar')),
-                      ],
-                    ),
+                    if (!readOnly)
+                      PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        iconSize: 20,
+                        onSelected: (value) {
+                          if (value == 'edit') onTap();
+                          if (value == 'delete') onDelete();
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('Editar')),
+                          PopupMenuItem(value: 'delete', child: Text('Eliminar')),
+                        ],
+                      ),
                   ],
                 ),
                 if (item.description.isNotEmpty)
@@ -323,4 +347,11 @@ class _RecordCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _thumbPlaceholder(Color accent) => Container(
+        width: 58,
+        height: 58,
+        color: accent.withValues(alpha: 0.1),
+        child: Icon(spec.icon, color: accent, size: 26),
+      );
 }

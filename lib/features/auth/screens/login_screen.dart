@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -25,12 +26,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _remember = true;
   bool _loading = false;
   String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _error = context.read<AppState>().consumeSessionNotice();
-  }
 
   @override
   void dispose() {
@@ -229,15 +224,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               ),
-                              TextButton(
-                                onPressed: _useDemo,
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppTheme.mint,
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: const Size(0, 30),
+                              if (kDebugMode)
+                                TextButton(
+                                  onPressed: _useDemo,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppTheme.mint,
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(0, 30),
+                                  ),
+                                  child: const Text('Cuenta demo'),
                                 ),
-                                child: const Text('Cuenta demo'),
-                              ),
                             ],
                           ),
                           if (_error != null) ...[
@@ -312,12 +308,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'admin@agromovil.com  ·  admin123',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white38, fontSize: 11.5),
-                  ),
+                  if (kDebugMode)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 18),
+                      child: Text(
+                        'admin@agromovil.com  ·  admin123',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white38, fontSize: 11.5),
+                      ),
+                    ),
                 ],
               ),
             ),

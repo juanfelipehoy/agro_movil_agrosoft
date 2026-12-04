@@ -134,15 +134,6 @@ class _RecordFormScreenState extends State<RecordFormScreen> {
         }
       }
     }
-    final oldPhotos = <String>[];
-    if (widget.existing != null) {
-      for (final field in _spec.fields) {
-        if (field.type == FieldType.photo) {
-          final old = widget.existing!.data[field.key] as String?;
-          if (old != null && old.isNotEmpty) oldPhotos.add(old);
-        }
-      }
-    }
     try {
       await RecordsRepository.save(
         id: widget.existing?.id,
@@ -154,9 +145,14 @@ class _RecordFormScreenState extends State<RecordFormScreen> {
         photo: photo,
         createdBy: context.read<AppState>().user?.email,
       );
-      if (_dirtyPhoto) {
-        for (final old in oldPhotos) {
-          if (old != photo) await MediaService.deleteImage(old);
+      if (_dirtyPhoto && widget.existing != null) {
+        for (final field in _spec.fields) {
+          if (field.type != FieldType.photo) continue;
+          final old = widget.existing!.data[field.key] as String?;
+          final current = _photos[field.key];
+          if (old != null && old.isNotEmpty && old != current) {
+            await MediaService.deleteImage(old);
+          }
         }
       }
       if (!mounted) return;

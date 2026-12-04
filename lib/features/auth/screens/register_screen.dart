@@ -134,7 +134,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           dropdownColor: AppTheme.darkSurface,
                           style: const TextStyle(color: Colors.white, fontSize: 14),
                           decoration: _input('Rol', Icons.badge_outlined),
-                          items: const ['Operador', 'Técnico', 'Administrador']
+                          items: const ['Operador', 'Técnico']
                               .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                               .toList(),
                           onChanged: (value) => setState(() => _rol = value ?? 'Operador'),

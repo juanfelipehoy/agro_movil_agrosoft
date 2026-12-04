@@ -273,7 +273,7 @@ class _FitoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photo = item.photo;
-    final hasPhoto = photo != null && photo.isNotEmpty && File(photo).existsSync();
+    final hasPhoto = photo != null && photo.isNotEmpty;
     final severity = item.data['severidad']?.toString();
     final symptoms = item.data['sintomas']?.toString();
     final product = item.data['producto']?.toString();
@@ -295,26 +295,9 @@ class _FitoCard extends StatelessWidget {
                     width: 86,
                     height: 96,
                     fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _photoPlaceholder(),
                   )
-                : Container(
-                    width: 86,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppTheme.coral.withValues(alpha: 0.2),
-                          const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                        ],
-                      ),
-                    ),
-                    child: Icon(
-                      isTreatment ? Icons.medication_outlined : Icons.coronavirus_outlined,
-                      color: AppTheme.coral,
-                      size: 30,
-                    ),
-                  ),
+                : _photoPlaceholder(),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -404,6 +387,26 @@ class _FitoCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _photoPlaceholder() => Container(
+        width: 86,
+        height: 96,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppTheme.coral.withValues(alpha: 0.2),
+              const Color(0xFFF59E0B).withValues(alpha: 0.12),
+            ],
+          ),
+        ),
+        child: Icon(
+          isTreatment ? Icons.medication_outlined : Icons.coronavirus_outlined,
+          color: AppTheme.coral,
+          size: 30,
+        ),
+      );
 
   static Color _severityColor(String severity) {
     switch (severity.toLowerCase()) {

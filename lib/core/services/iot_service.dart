@@ -155,6 +155,7 @@ class IotService extends ChangeNotifier {
   StreamSubscription<List<ScanResult>>? _scanSub;
   StreamSubscription<List<int>>? _bleSub;
   BluetoothDevice? _bleDevice;
+  DateTime? _lastPersistAt;
 
   IotConnection get connection => _connection;
   bool get connecting => _connecting;
@@ -266,6 +267,8 @@ class IotService extends ChangeNotifier {
       Timer(const Duration(seconds: 9), () {
         _scanning = false;
         FlutterBluePlus.stopScan();
+        unawaited(_scanSub?.cancel());
+        _scanSub = null;
         notifyListeners();
       });
       return null;
@@ -280,6 +283,8 @@ class IotService extends ChangeNotifier {
   Future<void> stopScan() async {
     await FlutterBluePlus.stopScan();
     _scanning = false;
+    unawaited(_scanSub?.cancel());
+    _scanSub = null;
     notifyListeners();
   }
 
@@ -391,6 +396,7 @@ class IotService extends ChangeNotifier {
     _values.clear();
     _history.clear();
     _lastAlertAt.clear();
+    _lastPersistAt = null;
     _connection = IotConnection.none;
     _connecting = false;
     if (clearStatus) {
@@ -426,6 +432,17 @@ class IotService extends ChangeNotifier {
     }
     _lastUpdate = DateTime.now();
     _evaluateAlerts();
+    _maybePersistReadings();
+  }
+
+  void _maybePersistReadings() {
+    final now = DateTime.now();
+    final last = _lastPersistAt;
+    if (last != null && now.difference(last) < const Duration(seconds: 20)) {
+      return;
+    }
+    _lastPersistAt = now;
+    unawaited(_persistReadings());
   }
 
   static const Map<String, List<String>> _aliases = {
@@ -465,6 +482,41 @@ class IotService extends ChangeNotifier {
     return null;
   }
 
+  static final RegExp _pairPattern = RegExp(
+    r'([^\n:=>]{1,40}?)\s*[:=]\s*(-?\d+(?:[.,]\d+)?)',
+  );
+
+  static String _canonKey(String raw) => raw
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '_')
+      .replaceAll(RegExp(r'^_+|_+$'), '');
+
+  String? _matchSensorKey(String canonKey) {
+    for (final spec in sensors) {
+      if (_canonKey(spec.key) == canonKey) return spec.key;
+      for (final alias in _aliases[spec.key] ?? const <String>[]) {
+        if (_canonKey(alias) == canonKey) return spec.key;
+      }
+    }
+    String? best;
+    var bestLength = 0;
+    for (final spec in sensors) {
+      final aliases = <String>[
+        _canonKey(spec.key),
+        ...(_aliases[spec.key] ?? const <String>[]).map(_canonKey),
+      ];
+      for (final alias in aliases) {
+        if (alias.length >= 3 &&
+            canonKey.contains(alias) &&
+            alias.length > bestLength) {
+          best = spec.key;
+          bestLength = alias.length;
+        }
+      }
+    }
+    return best;
+  }
+
   void _applyText(String text) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
@@ -473,31 +525,33 @@ class IotService extends ChangeNotifier {
       notifyListeners();
       return;
     } catch (_) {}
-    final lower = trimmed.toLowerCase();
-    for (final spec in sensors) {
-      final aliases = _aliases[spec.key] ?? [spec.key];
-      for (final alias in aliases) {
-        final index = lower.indexOf(alias);
-        if (index == -1) continue;
-        final lineEnd = lower.indexOf('\n', index);
-        final segment = lower.substring(
-          index,
-          lineEnd == -1 ? lower.length : lineEnd,
-        );
-        final match = RegExp(r'(-?\d+(?:[.,]\d+)?)').firstMatch(segment);
-        if (match != null) {
-          final parsed = double.tryParse(
-            match.group(1)!.replaceAll(',', '.'),
-          );
-          if (parsed != null) {
-            _updateValue(spec.key, parsed);
-            _lastUpdate = DateTime.now();
-          }
-        }
-        break;
-      }
+    final candidates = <String, List<({double value, bool percent})>>{};
+    for (final match in _pairPattern.allMatches(trimmed)) {
+      final key = _canonKey(match.group(1) ?? '');
+      if (key.isEmpty) continue;
+      final sensorKey = _matchSensorKey(key);
+      if (sensorKey == null) continue;
+      final value =
+          double.tryParse((match.group(2) ?? '').replaceAll(',', '.'));
+      if (value == null) continue;
+      final rest = trimmed.substring(match.end);
+      final eol = rest.indexOf('\n');
+      final segment = eol == -1 ? rest : rest.substring(0, eol);
+      final percent = RegExp(r'^\s*%').hasMatch(segment);
+      candidates
+          .putIfAbsent(sensorKey, () => [])
+          .add((value: value, percent: percent));
     }
+    if (candidates.isEmpty) return;
+    for (final entry in candidates.entries) {
+      final list = entry.value;
+      final chosen =
+          list.lastWhere((c) => c.percent, orElse: () => list.last);
+      _updateValue(entry.key, chosen.value);
+    }
+    _lastUpdate = DateTime.now();
     _evaluateAlerts();
+    _maybePersistReadings();
     notifyListeners();
   }
 
