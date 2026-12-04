@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../constants/app_constants.dart';
 
+/// Acceso único a SQLite. Guarda los datos localmente (offline-first).
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
   static Database? _database;
@@ -16,18 +17,25 @@ class DatabaseHelper {
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, AppConstants.databaseName);
-    return await openDatabase(
+    return openDatabase(
       path,
       version: AppConstants.databaseVersion,
       onCreate: _onCreate,
-      onConfigure: (db) async => await db.execute('PRAGMA foreign_keys = ON'),
+      onUpgrade: _onUpgrade,
+      onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
     );
   }
 
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 3) {
+      await _createCoreTables(db);
+    }
+  }
+
   Future<void> _onCreate(Database db, int version) async {
-    // Tabla de Parcelas / Cultivos
+    // Tablas anteriores (se mantienen para no perder información del usuario)
     await db.execute('''
-      CREATE TABLE parcelas (
+      CREATE TABLE IF NOT EXISTS parcelas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nombre TEXT NOT NULL,
         area REAL,
@@ -44,42 +52,8 @@ class DatabaseHelper {
         updated_at TEXT NOT NULL
       )
     ''');
-
-    // Tabla de Cosechas
     await db.execute('''
-      CREATE TABLE cosechas (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        parcela_id INTEGER,
-        fecha TEXT NOT NULL,
-        cantidad REAL,
-        unidad TEXT DEFAULT 'kg',
-        calidad TEXT,
-        precio_venta REAL,
-        notas TEXT,
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (parcela_id) REFERENCES parcelas(id) ON DELETE CASCADE
-      )
-    ''');
-
-    // Tabla de Finanzas
-    await db.execute('''
-      CREATE TABLE transacciones (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        tipo TEXT NOT NULL,
-        categoria TEXT NOT NULL,
-        monto REAL NOT NULL,
-        descripcion TEXT,
-        fecha TEXT NOT NULL,
-        parcela_id INTEGER,
-        comprobante TEXT,
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (parcela_id) REFERENCES parcelas(id) ON DELETE SET NULL
-      )
-    ''');
-
-    // Tabla de Actividades de campo
-    await db.execute('''
-      CREATE TABLE actividades (
+      CREATE TABLE IF NOT EXISTS actividades (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         parcela_id INTEGER,
         tipo TEXT NOT NULL,
@@ -90,14 +64,11 @@ class DatabaseHelper {
         productos_usados TEXT,
         costo REAL,
         fotos TEXT,
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (parcela_id) REFERENCES parcelas(id) ON DELETE SET NULL
+        created_at TEXT NOT NULL
       )
     ''');
-
-    // Tabla de Inventario
     await db.execute('''
-      CREATE TABLE inventario (
+      CREATE TABLE IF NOT EXISTS inventario (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nombre TEXT NOT NULL,
         categoria TEXT NOT NULL,
@@ -113,39 +84,91 @@ class DatabaseHelper {
         updated_at TEXT NOT NULL
       )
     ''');
-
-    // Tabla de Notas
     await db.execute('''
-      CREATE TABLE notas (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        titulo TEXT NOT NULL,
-        contenido TEXT,
-        categoria TEXT DEFAULT 'general',
-        color INTEGER DEFAULT 4294967295,
-        recordatorio TEXT,
-        parcela_id INTEGER,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        FOREIGN KEY (parcela_id) REFERENCES parcelas(id) ON DELETE SET NULL
-      )
-    ''');
-
-    // Tabla de Galería
-    await db.execute('''
-      CREATE TABLE fotos (
+      CREATE TABLE IF NOT EXISTS fotos (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ruta TEXT NOT NULL,
         titulo TEXT,
         descripcion TEXT,
         parcela_id INTEGER,
         fecha TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await _createCoreTables(db);
+  }
+
+  Future<void> _createCoreTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        salt TEXT NOT NULL,
+        rol TEXT NOT NULL DEFAULT 'Operador',
+        telefono TEXT,
+        avatar TEXT,
+        activo INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL,
-        FOREIGN KEY (parcela_id) REFERENCES parcelas(id) ON DELETE SET NULL
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS records (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        module TEXT NOT NULL,
+        submodule TEXT NOT NULL,
+        title TEXT,
+        description TEXT,
+        data TEXT NOT NULL,
+        photo TEXT,
+        created_by TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_records_sub ON records(module, submodule)',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sensor_lecturas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sensor TEXT NOT NULL,
+        valor REAL,
+        unidad TEXT,
+        estado TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sensor_alertas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sensor TEXT NOT NULL,
+        mensaje TEXT NOT NULL,
+        nivel TEXT NOT NULL DEFAULT 'info',
+        leida INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS iot_dispositivos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        direccion TEXT,
+        estado TEXT NOT NULL DEFAULT 'desconectado',
+        created_at TEXT NOT NULL
       )
     ''');
   }
 
-  // ── CRUD genérico ──
   Future<int> insert(String table, Map<String, dynamic> data) async {
     final db = await database;
     return db.insert(table, data, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -159,7 +182,13 @@ class DatabaseHelper {
     int? limit,
   }) async {
     final db = await database;
-    return db.query(table, where: where, whereArgs: whereArgs, orderBy: orderBy, limit: limit);
+    return db.query(
+      table,
+      where: where,
+      whereArgs: whereArgs,
+      orderBy: orderBy,
+      limit: limit,
+    );
   }
 
   Future<int> update(String table, Map<String, dynamic> data, int id) async {
@@ -172,8 +201,41 @@ class DatabaseHelper {
     return db.delete(table, where: 'id = ?', whereArgs: [id]);
   }
 
-  Future<List<Map<String, dynamic>>> rawQuery(String sql, [List<dynamic>? args]) async {
+  Future<int> deleteWhere(
+    String table, {
+    required String where,
+    required List<dynamic> whereArgs,
+  }) async {
+    final db = await database;
+    return db.delete(table, where: where, whereArgs: whereArgs);
+  }
+
+  Future<List<Map<String, dynamic>>> rawQuery(
+    String sql, [
+    List<dynamic>? args,
+  ]) async {
     final db = await database;
     return db.rawQuery(sql, args);
+  }
+
+  Future<int> rawUpdate(String sql, [List<dynamic>? args]) async {
+    final db = await database;
+    return db.rawUpdate(sql, args);
+  }
+
+  Future<Map<String, String>> allSettings() async {
+    final rows = await query('app_settings');
+    return {
+      for (final row in rows) row['key'] as String: row['value'] as String,
+    };
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    final db = await database;
+    await db.insert(
+      'app_settings',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 }

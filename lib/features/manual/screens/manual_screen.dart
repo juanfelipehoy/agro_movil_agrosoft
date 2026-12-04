@@ -1,392 +1,302 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
 
-class ManualScreen extends StatelessWidget {
+import '../../../core/data/module_catalog.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_background.dart';
+import '../../../shared/widgets/app_logo.dart';
+import '../../../shared/widgets/glass_card.dart';
+import '../../../shared/widgets/primary_button.dart';
+
+class ManualScreen extends StatefulWidget {
   const ManualScreen({super.key});
 
-  static const List<_ManualSeccion> _secciones = [
-    _ManualSeccion(
-      titulo: '🌿 ¿Qué es AgroMóvil?',
-      icono: Icons.info_outline,
-      contenido: '''
-AgroMóvil es tu asistente agrícola digital. Está diseñada para que cualquier persona, sin importar su edad, pueda llevar el control de su campo de forma sencilla y rápida.
+  @override
+  State<ManualScreen> createState() => _ManualScreenState();
+}
 
-✅ Funciona SIN internet
-✅ Guarda toda tu información de forma segura
-✅ Fácil de usar con botones grandes y claros
-✅ Gratis y sin publicidad
-''',
-    ),
-    _ManualSeccion(
-      titulo: '🌱 Cultivos — Mis Parcelas',
-      icono: Icons.grass,
-      contenido: '''
-En la sección CULTIVOS puedes:
-
-📌 Registrar tus parcelas o lotes de tierra
-📌 Anotar qué cultivo tienes en cada una
-📌 Guardar la fecha de siembra y cosecha estimada
-📌 Ver el estado actual (activo, cosechado, etc.)
-
-¿CÓMO AGREGAR UNA PARCELA?
-1️⃣ Toca el botón verde ➕ en la esquina inferior
-2️⃣ Escribe el nombre de tu parcela (ej: "Lote 1 - Maíz")
-3️⃣ Selecciona el tipo de cultivo
-4️⃣ Agrega el área y las fechas importantes
-5️⃣ Toca "Registrar parcela"
-
-¡Listo! Tu parcela quedará guardada.
-''',
-    ),
-    _ManualSeccion(
-      titulo: '💰 Finanzas — Gastos e Ingresos',
-      icono: Icons.account_balance_wallet_outlined,
-      contenido: '''
-Aquí llevas la cuenta de todo el dinero de tu campo:
-
-💚 INGRESOS: dinero que entra (venta de cosecha, etc.)
-🔴 GASTOS: dinero que sale (semillas, fertilizantes, etc.)
-
-¿CÓMO REGISTRAR UN MOVIMIENTO?
-1️⃣ Toca el botón ➕
-2️⃣ Elige si es GASTO o INGRESO
-3️⃣ Escribe el monto
-4️⃣ Selecciona la categoría
-5️⃣ Toca "Registrar"
-
-📊 En la parte de arriba verás tu BALANCE total.
-Si es verde 📈 = tienes más ingresos que gastos ✅
-Si es rojo 📉 = tus gastos superan los ingresos ⚠️
-
-🗑️ Para eliminar: desliza el movimiento hacia la izquierda
-''',
-    ),
-    _ManualSeccion(
-      titulo: '📅 Actividades — Diario de Campo',
-      icono: Icons.event_note_outlined,
-      contenido: '''
-Registra todo lo que haces en tu campo:
-riego, fumigación, fertilización, siembra, cosecha y más.
-
-¿CÓMO REGISTRAR UNA ACTIVIDAD?
-1️⃣ Toca el botón ➕
-2️⃣ Elige el tipo de actividad
-3️⃣ Agrega una descripción (opcional)
-4️⃣ Indica el costo si aplica
-5️⃣ Toca "Registrar actividad"
-
-✅ Para marcar como COMPLETADA:
-   Toca el círculo al lado de la actividad
-
-🗑️ Para eliminar: desliza hacia la izquierda
-''',
-    ),
-    _ManualSeccion(
-      titulo: '📦 Inventario — Mis Materiales',
-      icono: Icons.inventory_2_outlined,
-      contenido: '''
-Controla todo lo que tienes en tu finca:
-semillas, fertilizantes, herramientas, pesticidas y más.
-
-ALERTA DE STOCK BAJO ⚠️
-Si un ítem llega al mínimo que definiste, 
-la app te avisa automáticamente con una alerta naranja.
-
-¿CÓMO AGREGAR UN ÍTEM?
-1️⃣ Toca el botón ➕
-2️⃣ Escribe el nombre del producto
-3️⃣ Selecciona la categoría
-4️⃣ Ingresa la cantidad y unidad (kg, litros, unidades...)
-5️⃣ Opcionalmente: precio y stock mínimo de alerta
-6️⃣ Toca "Agregar al inventario"
-
-🔍 Usa los filtros de arriba para ver por categoría
-''',
-    ),
-    _ManualSeccion(
-      titulo: '🧮 Calculadora Agrícola',
-      icono: Icons.calculate_outlined,
-      contenido: '''
-Tres calculadoras útiles para tu campo:
-
-🌱 SEMILLAS
-Calcula cuántos kg de semilla necesitas según:
-- El área de tu parcela
-- La distancia entre surcos y plantas
-- El peso de cada semilla
-
-🧪 FERTILIZANTE
-Calcula cuánto fertilizante necesitas según:
-- El área de tu parcela
-- La dosis recomendada por hectárea
-
-📊 RENDIMIENTO
-Calcula el rendimiento de tu cosecha:
-- Producción por hectárea (kg/ha)
-- Ganancia estimada si ingresas el precio de venta
-
-Ingresa los datos y toca CALCULAR 🎯
-''',
-    ),
-    _ManualSeccion(
-      titulo: '📝 Notas — Apuntes Rápidos',
-      icono: Icons.sticky_note_2_outlined,
-      contenido: '''
-Guarda apuntes, recordatorios e ideas importantes.
-
-¿CÓMO CREAR UNA NOTA?
-1️⃣ Toca el botón ➕
-2️⃣ Escribe el título de tu nota
-3️⃣ Escribe el contenido
-4️⃣ Elige un color de fondo (toca los círculos de colores)
-5️⃣ Toca "Guardar"
-
-🎨 Puedes usar colores diferentes para organizar:
-   Amarillo = urgente | Verde = tareas | Azul = ideas
-
-✏️ Para editar: toca la nota
-🗑️ Para eliminar: toca los 3 puntitos en la nota
-''',
-    ),
-    _ManualSeccion(
-      titulo: '📷 Galería — Fotos del Campo',
-      icono: Icons.photo_library_outlined,
-      contenido: '''
-Guarda fotos de tus cultivos, plagas, cosechas y más.
-
-¿CÓMO AGREGAR FOTOS?
-📷 Botón grande = Tomar foto con la cámara
-🖼️ Botón pequeño = Seleccionar desde tu galería
-
-👆 Toca cualquier foto para verla grande
-   Puedes hacer zoom con dos dedos
-
-🗑️ Para eliminar una foto:
-   Ábrela y toca el ícono de basura arriba
-
-💡 TIP: Toma fotos del estado de tus cultivos
-   cada semana para hacer un seguimiento visual.
-''',
-    ),
-    _ManualSeccion(
-      titulo: '❓ Preguntas frecuentes',
-      icono: Icons.help_outline,
-      contenido: '''
-¿Necesito internet para usar la app?
-✅ NO. Funciona completamente sin internet.
-
-¿Mis datos se borran si desinstalo la app?
-⚠️ SÍ. Los datos se guardan en tu teléfono.
-   Haz respaldos tomando capturas de pantalla.
-
-¿Puedo usarla en mi tableta?
-✅ SÍ. Funciona en cualquier dispositivo Android.
-
-¿La app consume mucha batería?
-✅ NO. Está optimizada para consumir muy poca batería.
-
-¿Cuántas parcelas puedo registrar?
-✅ Las que necesites, sin límite.
-
-¿Puedo compartir una foto desde la galería?
-❌ Por ahora no, pero puedes usar la función 
-   de compartir nativa de Android.
-
-¿La app tiene costo?
-✅ Es completamente GRATIS.
-''',
-    ),
-    _ManualSeccion(
-      titulo: '💡 Consejos para empezar',
-      icono: Icons.lightbulb_outline,
-      contenido: '''
-PASO 1️⃣ — Registra tus parcelas
-Empieza en la sección "Cultivos" y agrega
-todas tus parcelas con el cultivo que tienes.
-
-PASO 2️⃣ — Lleva tus gastos al día
-Cada vez que compres algo para tu campo,
-regístralo en "Finanzas" como gasto.
-
-PASO 3️⃣ — Anota tus actividades
-Cada riego, fumigación o cosecha, anótalo
-en "Actividades" para tener un historial.
-
-PASO 4️⃣ — Controla tu inventario
-Agrega tus semillas, fertilizantes y herramientas
-para saber siempre qué tienes disponible.
-
-PASO 5️⃣ — Toma fotos regularmente 📷
-Las fotos te ayudan a ver el progreso de tus cultivos
-y detectar problemas a tiempo.
-
-¡Mucho éxito en tu campo! 🌾
-''',
-    ),
-  ];
+class _ManualScreenState extends State<ManualScreen> {
+  bool _started = false;
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppTheme.isDark(context);
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        title: const Text('Manual de Usuario'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Cabecera
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppTheme.primaryGreen, AppTheme.lightGreen],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Manual de uso')),
+      body: AppBackground(
+        child: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            children: [
+              GlassCard(
+                padding: const EdgeInsets.all(22),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? [const Color(0xFF123D2C), const Color(0xFF0D2A1E)]
+                      : [AppTheme.primaryDeep, AppTheme.primary],
+                ),
+                borderColor: Colors.white.withValues(alpha: 0.12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const AppLogo(size: 58, withGlow: true),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Manual AgroMóvil',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Una guía corta y clara para sacar el máximo a tu campo.',
+                      style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+                    ),
+                    if (!_started) ...[
+                      const SizedBox(height: 20),
+                      PrimaryButton(
+                        label: 'Comenzar guía',
+                        icon: Icons.arrow_forward_rounded,
+                        onPressed: () => setState(() => _started = true),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.menu_book, color: Colors.white, size: 40),
-                const SizedBox(height: 12),
-                const Text(
-                  'Guía de AgroMóvil',
-                  style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Todo lo que necesitas saber para usar la app',
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
-                ),
+              if (!_started) ...[
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    '📖 ${10} secciones disponibles',
-                    style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Highlight(
+                        icon: Icons.wifi_off_rounded,
+                        title: 'Sin internet',
+                        subtitle: 'Funciona offline',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _Highlight(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Seguro',
+                        subtitle: 'Datos en tu móvil',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _Highlight(
+                        icon: Icons.bolt_rounded,
+                        title: 'Rápido',
+                        subtitle: 'Todo en 2 toques',
+                      ),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                const SizedBox(height: 18),
+                Text(
+                  'Lo esencial',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 10),
+                const _ManualSection(
+                  icon: Icons.touch_app_outlined,
+                  title: 'Crear, editar y eliminar',
+                  content:
+                      'En cada entidad verás una lista. Usa el botón + para crear un registro, toca una tarjeta para editarla y abre el menú de tres puntos para eliminarla. Siempre te pediremos confirmación antes de borrar.',
+                  initiallyExpanded: true,
+                ),
+                const SizedBox(height: 10),
+                const _ManualSection(
+                  icon: Icons.description_outlined,
+                  title: 'Descripciones que ayudan',
+                  content:
+                      'Cada registro tiene una descripción y observaciones. Escribe detalles del clima, la parcela o el producto para mantener una trazabilidad clara y útil.',
+                ),
+                const SizedBox(height: 10),
+                const _ManualSection(
+                  icon: Icons.sensors_rounded,
+                  title: 'Sensores en tiempo real',
+                  content:
+                      'Abre la pestaña IoT. Por WiFi, configura la IP del gateway en Ajustes y pulsa WiFi. Por Bluetooth, activa el Bluetooth, pulsa Bluetooth, busca tu dispositivo y conéctalo. Si no tienes hardware, usa el modo Demostración para ver los sensores en vivo.',
+                ),
+                const SizedBox(height: 22),
+                Text(
+                  'Módulos',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 10),
+                ...ModuleCatalog.modules.map(
+                  (module) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _ManualSection(
+                      icon: module.icon,
+                      title: module.label,
+                      content:
+                          '${module.description}\n\nEntidades: ${module.submodules.map((s) => s.label).join(', ')}.\n\nAbre el módulo desde la pestaña Módulos, elige una entidad y crea tu primer registro con el botón +.',
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          ..._secciones.map((s) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _ManualCard(seccion: s),
-          )),
-          const SizedBox(height: 20),
-          // Footer
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryGreen.withOpacity(0.08),
-              border: Border.all(color: AppTheme.primaryGreen.withOpacity(0.2)),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.favorite, color: AppTheme.primaryGreen, size: 18),
-                SizedBox(width: 10),
-                Expanded(
+                const SizedBox(height: 12),
+                const _ManualSection(
+                  icon: Icons.lightbulb_outline_rounded,
+                  title: 'Consejos para empezar',
+                  content:
+                      '1. Registra tus lotes y cultivos.\n2. Anota actividades y evidencias con foto.\n3. Controla insumos y proveedores.\n4. Revisa las alertas IoT cada mañana.\n5. Documenta enfermedades con fotografía y tratamiento.',
+                ),
+                const SizedBox(height: 10),
+                const _ManualSection(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Preguntas frecuentes',
+                  content:
+                      '¿Necesito internet? Solo para el gateway WiFi. El resto funciona offline.\n\n¿Dónde se guardan mis datos? En este dispositivo, en una base de datos local.\n\n¿Puedo eliminar lo que creé? Sí, desde el menú de cada registro o dentro del formulario.\n\n¿Cómo cierro sesión? En Ajustes, botón Cerrar sesión.',
+                ),
+                const SizedBox(height: 20),
+                Center(
                   child: Text(
-                    'AgroMóvil v1.0 — Hecho con ❤️ para los agricultores',
-                    style: TextStyle(fontSize: 12, color: AppTheme.textMedium),
+                    'AgroMóvil · Tu campo, en tiempo real',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 20),
+        ),
+      ),
+    );
+  }
+}
+
+class _Highlight extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _Highlight({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = AppTheme.isDark(context);
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      child: Column(
+        children: [
+          Icon(icon, size: 20, color: dark ? AppTheme.mint : AppTheme.primary),
+          const SizedBox(height: 7),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ),
     );
   }
 }
 
-class _ManualSeccion {
-  final String titulo;
-  final IconData icono;
-  final String contenido;
-  const _ManualSeccion({required this.titulo, required this.icono, required this.contenido});
-}
+class _ManualSection extends StatefulWidget {
+  final IconData icon;
+  final String title;
+  final String content;
+  final bool initiallyExpanded;
 
-class _ManualCard extends StatefulWidget {
-  final _ManualSeccion seccion;
-  const _ManualCard({super.key, required this.seccion});
+  const _ManualSection({
+    required this.icon,
+    required this.title,
+    required this.content,
+    this.initiallyExpanded = false,
+  });
 
   @override
-  State<_ManualCard> createState() => _ManualCardState();
+  State<_ManualSection> createState() => _ManualSectionState();
 }
 
-class _ManualCardState extends State<_ManualCard> {
-  bool _expanded = false;
+class _ManualSectionState extends State<_ManualSection> {
+  late bool _expanded = widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        border: Border.all(color: _expanded ? AppTheme.primaryGreen.withOpacity(0.4) : AppTheme.cardBorder),
-        borderRadius: BorderRadius.circular(16),
-      ),
+    final dark = AppTheme.isDark(context);
+    final accent = dark ? AppTheme.mint : AppTheme.primary;
+    return GlassCard(
+      padding: EdgeInsets.zero,
       child: Column(
         children: [
           InkWell(
             onTap: () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(22),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(15),
               child: Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryGreen.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(10),
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(widget.seccion.icono, color: AppTheme.primaryGreen, size: 20),
+                    child: Icon(widget.icon, size: 19, color: accent),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 11),
                   Expanded(
-                    child: Text(widget.seccion.titulo,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    child: Text(
+                      widget.title,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                    ),
                   ),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 300),
-                    child: const Icon(Icons.keyboard_arrow_down, color: AppTheme.textLight),
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Theme.of(context).textTheme.bodySmall?.color,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          if (_expanded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          AnimatedCrossFade(
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 0, 15, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Divider(),
+                  Divider(color: Theme.of(context).dividerTheme.color),
                   const SizedBox(height: 8),
                   Text(
-                    widget.seccion.contenido.trim(),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.7,
-                      color: AppTheme.textDark,
+                    widget.content,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.55,
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
                     ),
                   ),
                 ],
               ),
             ),
+            crossFadeState: _expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 220),
+          ),
         ],
       ),
     );

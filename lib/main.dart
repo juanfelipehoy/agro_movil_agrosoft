@@ -1,36 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+
 import 'app.dart';
 import 'core/database/database_helper.dart';
-import 'features/cultivos/providers/cultivos_provider.dart';
-import 'features/finanzas/providers/finanzas_provider.dart';
-import 'features/actividades/providers/actividades_provider.dart';
-import 'features/inventario/providers/inventario_provider.dart';
-import 'features/notas/providers/notas_provider.dart';
-import 'features/galeria/providers/galeria_provider.dart';
+import 'core/services/iot_service.dart';
+import 'core/state/app_state.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Orientación portrait únicamente para mejor UX
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  // Inicializar base de datos
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+
+  await initializeDateFormatting('es_CO', null);
+  await initializeDateFormatting('es', null);
   await DatabaseHelper.instance.database;
 
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => CultivosProvider()),
-        ChangeNotifierProvider(create: (_) => FinanzasProvider()),
-        ChangeNotifierProvider(create: (_) => ActividadesProvider()),
-        ChangeNotifierProvider(create: (_) => InventarioProvider()),
-        ChangeNotifierProvider(create: (_) => NotasProvider()),
-        ChangeNotifierProvider(create: (_) => GaleriaProvider()),
+        ChangeNotifierProvider(
+          create: (_) {
+            final state = AppState();
+            state.init();
+            return state;
+          },
+        ),
+        ChangeNotifierProvider(create: (_) => IotService()),
       ],
       child: const AgroMovilApp(),
     ),

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.agromovil.agro_movil"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     // ndkVersion omitted
 
     compileOptions {
@@ -18,7 +18,7 @@ android {
         applicationId = "com.agromovil.agro_movil"
         // Android 5.0+ (99%+ de dispositivos)
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
